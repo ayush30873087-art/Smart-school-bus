@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart School Bus - Bhuwanshu Meena</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body {
+      background: #0b1120;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      padding: 12px;
+      min-height: 100vh;
+    }
+    .app {
+      width: 100%;
+      max-width: 460px;
+      background: #1e293b;
+      border-radius: 20px;
+      padding: 14px;
+      border: 1px solid #334155;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.6);
+    }
+    .credit-banner {
+      background: linear-gradient(90deg, #facc15, #f59e0b);
+      color: #0f172a;
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 7px 10px;
+      border-radius: 10px;
+      letter-spacing: 0.4px;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      box-shadow: 0 3px 10px rgba(250, 204, 21, 0.3);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .header h1 { font-size: 1.15rem; color: #f8fafc; }
+    .header span { font-size: 0.72rem; color: #94a3b8; display: block; }
+    .sound-btn {
+      background: #334155;
+      color: #fff;
+      border: 1px solid #475569;
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sound-btn.on { background: #16a34a; border-color: #22c55e; }
+
+    .scene-box {
+      background: linear-gradient(180deg, #1e3a8a 0%, #0f172a 72%, #334155 72%, #1e293b 100%);
+      border-radius: 14px;
+      border: 1px solid #475569;
+      margin-bottom: 12px;
+      overflow: hidden;
+      position: relative;
+    }
+    svg { width: 100%; height: auto; display: block; }
+
+    @keyframes spinWheel {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .wheel-spin {
+      animation: spinWheel 0.55s linear infinite;
+    }
+    .wheel-spin.stopped {
+      animation-play-state: paused;
+    }
+
+    @keyframes roadDash {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: 48; }
+    }
+    .road-dash {
+      animation: roadDash 0.45s linear infinite;
+    }
+    .road-dash.stopped {
+      animation-play-state: paused;
+    }
+
+    .status-banner {
+      text-align: center;
+      padding: 10px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin-bottom: 12px;
+      background: #064e3b;
+      color: #6ee7b7;
+      border: 1px solid #10b981;
+    }
+    .status-banner.yellow {
+      background: #713f12;
+      color: #fde047;
+      border-color: #eab308;
+    }
+    .status-banner.danger {
+      background: #7f1d1d;
+      color: #fecaca;
+      border-color: #ef4444;
+      animation: flashBanner 0.6s infinite alternate;
+    }
+    @keyframes flashBanner { from { opacity: 0.85; } to { opacity: 1; } }
+
+    .indicators {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .ind {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 4px;
+      text-align: center;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #94a3b8;
+    }
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #334155;
+      margin: 0 auto 5px;
+    }
+    .ind.yellow-on .dot { background: #facc15; box-shadow: 0 0 12px #facc15; }
+    .ind.yellow-on { color: #fef08a; border-color: #eab308; }
+    .ind.red-on .dot { background: #ef4444; box-shadow: 0 0 12px #ef4444; }
+    .ind.red-on { color: #fecaca; border-color: #ef4444; }
+    .ind.buzzer-on .dot { background: #f97316; box-shadow: 0 0 12px #f97316; }
+    .ind.buzzer-on { color: #fed7aa; border-color: #f97316; }
+    .ind.brake-on .dot { background: #dc2626; box-shadow: 0 0 12px #dc2626; }
+    .ind.brake-on { color: #fecaca; border-color: #dc2626; }
+
+    .control-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 9px;
+    }
+    .control-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .badge {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #1e293b;
+      color: #38bdf8;
+    }
+    .badge.warn { background: #713f12; color: #fde047; }
+    .badge.crit { background: #7f1d1d; color: #fecaca; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #facc15;
+      cursor: pointer;
+    }
+    .footer-note {
+      text-align: center;
+      font-size: 0.7rem;
+      color: #64748b;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="credit-banner">★ Project Idea Invented by Bhuwanshu Meena ★</div>
+
+    <div class="header">
+      <div>
+        <h1>🚌 Smart School Bus</h1>
+        <span>Non-Programmable Hardware Safety System</span>
+      </div>
+      <button class="sound-btn" id="soundBtn" onclick="toggleSound()">🔇 Buzzer: OFF</button>
+    </div>
+
+    <div class="scene-box">
+      <svg viewBox="0 0 420 185" xmlns="http://www.w3.org/2000/svg">
+        <!-- Road Surface -->
+        <rect x="0" y="135" width="420" height="50" fill="#1e293b" />
+        <line x1="0" y1="160" x2="420" y2="160" stroke="#94a3b8" stroke-width="3" stroke-dasharray="14 10" class="road-dash" id="roadDash" />
+
+        <!-- Detection Zones in Front of Bus (Bus front is at x=255) -->
+        <rect x="255" y="102" width="42" height="33" fill="rgba(239, 68, 68, 0.28)" stroke="#ef4444" stroke-dasharray="3 2" />
+        <text x="276" y="97" fill="#fca5a5" font-size="8" font-weight="bold" text-anchor="middle">RED</text>
+
+        <rect x="297" y="102" width="52" height="33" fill="rgba(250, 204, 21, 0.22)" stroke="#facc15" stroke-dasharray="3 2" />
+        <text x="323" y="97" fill="#fde047" font-size="8" font-weight="bold" text-anchor="middle">YELLOW</text>
+
+        <!-- Overload Limit Switch under Bus Chassis -->
+        <rect x="115" y="131" width="22" height="5" fill="#64748b" rx="1" />
+        <line id="limitLever" x1="117" y1="131" x2="135" y2="124" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" />
+        <text x="126" y="147" fill="#cbd5e1" font-size="7.5" text-anchor="middle">Limit Switch</text>
+
+        <!-- School Bus Body Group (shifts down slightly on overload) -->
+        <g id="busGroup" transform="translate(0, 0)">
+          <!-- Main Yellow Chassis -->
+          <rect x="25" y="42" width="230" height="82" rx="10" fill="#facc15" stroke="#ca8a04" stroke-width="2" />
+          <!-- Roof Strip -->
+          <rect x="32" y="37" width="214" height="7" rx="3" fill="#eab308" />
+          <!-- Black Safety Stripe -->
+          <rect x="25" y="88" width="230" height="7" fill="#0f172a" />
+          <text x="115" y="94" fill="#facc15" font-size="6.5" font-weight="bold" letter-spacing="1" text-anchor="middle">SCHOOL BUS</text>
+
+          <!-- Windows -->
+          <rect x="36" y="50" width="28" height="28" rx="4" fill="#bae6fd" stroke="#0f172a" stroke-width="1.5" />
+          <rect x="70" y="50" width="28" height="28" rx="4" fill="#bae6fd" stroke="#0f172a" stroke-width="1.5" />
+          <rect x="104" y="50" width="28" height="28" rx="4" fill="#bae6fd" stroke="#0f172a" stroke-width="1.5" />
+          <rect x="138" y="50" width="28" height="28" rx="4" fill="#bae6fd" stroke="#0f172a" stroke-width="1.5" />
+          <!-- Front Windshield -->
+          <path d="M 218 50 L 245 50 L 251 78 L 218 78 Z" fill="#bae6fd" stroke="#0f172a" stroke-width="1.5" />
+
+          <!-- Passenger Heads visible inside windows -->
+          <g id="passengersGroup"></g>
+
+          <!-- Footboard Doorway & Steps (x=174 to 210) -->
+          <rect x="174" y="50" width="36" height="74" rx="3" fill="#1e293b" stroke="#0f172a" stroke-width="1.5" />
+          <!-- Recessed Footboard Steps -->
+          <rect x="176" y="106" width="32" height="5" fill="#94a3b8" />
+          <rect x="176" y="113" width="32" height="5" fill="#cbd5e1" />
+          <rect x="176" y="120" width="32" height="5" fill="#e2e8f0" />
+          <!-- Footboard IR Sensor Dot -->
+          <circle id="footSensorDot" cx="206" cy="100" r="3.5" fill="#38bdf8" />
+          <text x="192" y="46" fill="#0f172a" font-size="6.5" font-weight="bold" text-anchor="middle">FOOTBOARD</text>
+
+          <!-- Front Headlight & Bumper IR -->
+          <rect x="251" y="103" width="6" height="12" rx="2" fill="#fef08a" />
+          <rect x="250" y="117" width="8" height="8" rx="2" fill="#334155" />
+        </g>
+
+        <!-- Rotating Rear Wheel (Center: 72, 126) -->
+        <g transform="translate(72, 126)">
+          <g class="wheel-spin" id="rearWheel">
+            <circle cx="0" cy="0" r="17" fill="#0f172a" stroke="#475569" stroke-width="2" />
+            <circle cx="0" cy="0" r="9" fill="#dc2626" />
+            <line x1="-13" y1="0" x2="13" y2="0" stroke="#f8fafc" stroke-width="2.2" />
+            <line x1="0" y1="-13" x2="0" y2="13" stroke="#f8fafc" stroke-width="2.2" />
+            <circle cx="0" cy="0" r="3" fill="#0f172a" />
+          </g>
+        </g>
+
+        <!-- Rotating Front Wheel (Center: 226, 126) -->
+        <g transform="translate(226, 126)">
+          <g class="wheel-spin" id="frontWheel">
+            <circle cx="0" cy="0" r="17" fill="#0f172a" stroke="#475569" stroke-width="2" />
+            <circle cx="0" cy="0" r="9" fill="#dc2626" />
+            <line x1="-13" y1="0" x2="13" y2="0" stroke="#f8fafc" stroke-width="2.2" />
+            <line x1="0" y1="-13" x2="0" y2="13" stroke="#f8fafc" stroke-width="2.2" />
+            <circle cx="0" cy="0" r="3" fill="#0f172a" />
+          </g>
+        </g>
+
+        <!-- Conductor / Person walking onto Footboard -->
+        <g id="conductorGroup" transform="translate(150, 92)">
+          <!-- Cap -->
+          <rect x="5" y="0" width="12" height="4" rx="1" fill="#1d4ed8" />
+          <rect x="5" y="3" width="15" height="2" fill="#1e3a8a" />
+          <!-- Head -->
+          <circle cx="11" cy="9" r="5" fill="#fed7aa" />
+          <!-- Shirt / Uniform -->
+          <rect x="6" y="15" width="10" height="17" rx="3" fill="#2563eb" />
+          <!-- Legs -->
+          <line x1="9" y1="32" x2="7" y2="46" stroke="#1e293b" stroke-width="3" stroke-linecap="round" />
+          <line x1="13" y1="32" x2="15" y2="46" stroke="#1e293b" stroke-width="3" stroke-linecap="round" />
+        </g>
+
+        <!-- Front Obstacle Car -->
+        <g id="obstacleCar" transform="translate(365, 106)">
+          <rect x="0" y="10" width="44" height="15" rx="4" fill="#ef4444" stroke="#991b1b" stroke-width="1.5" />
+          <path d="M 8 10 L 14 2 L 32 2 L 38 10 Z" fill="#fca5a5" />
+          <circle cx="10" cy="26" r="5" fill="#0f172a" />
+          <circle cx="34" cy="26" r="5" fill="#0f172a" />
+        </g>
+      </svg>
+    </div>
+
+    <div class="status-banner" id="statusBanner">
+      ✅ SAFE TO DRIVE – Wheels Moving (NC Relay)
+    </div>
+
+    <div class="indicators">
+      <div class="ind" id="yellowInd"><div class="dot"></div>Yellow LED</div>
+      <div class="ind" id="redInd"><div class="dot"></div>Red LED</div>
+      <div class="ind" id="buzzerInd"><div class="dot"></div>Buzzer</div>
+      <div class="ind" id="brakeInd"><div class="dot"></div>Auto Brake</div>
+    </div>
+
+    <!-- Slider 1: Front Obstacle -->
+    <div class="control-card">
+      <div class="control-top">
+        <span>1. Front Obstacle Distance</span>
+        <span class="badge" id="distBadge">Clear (110 cm)</span>
+      </div>
+      <input type="range" id="distSlider" min="0" max="115" value="110" oninput="updateSystem()" />
+    </div>
+
+    <!-- Slider 2: Footboard Conductor -->
+    <div class="control-card">
+      <div class="control-top">
+        <span>2. Footboard IR (Slide Conductor)</span>
+        <span class="badge" id="footBadge">Away from Steps</span>
+      </div>
+      <input type="range" id="footSlider" min="0" max="100" value="10" oninput="updateSystem()" />
+    </div>
+
+    <!-- Slider 3: Overload Limit Switch -->
+    <div class="control-card">
+      <div class="control-top">
+        <span>3. Bus Load (Overload Limit Switch)</span>
+        <span class="badge" id="loadBadge">Normal (25 Students)</span>
+      </div>
+      <input type="range" id="loadSlider" min="10" max="60" value="25" oninput="updateSystem()" />
+    </div>
+
+    <div class="footer-note">Hardware OR-Gate Logic: 1N4007 Diodes + BC547 Transistor + 2-Channel Relay</div>
+  </div>
+
+  <script>
+    let soundEnabled = false;
+    let audioCtx = null;
+    let beepTimer = null;
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById("soundBtn");
+      btn.textContent = soundEnabled ? "🔊 Buzzer: ON" : "🔇 Buzzer: OFF";
+      btn.classList.toggle("on", soundEnabled);
+      if (soundEnabled && !audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      updateSystem();
+    }
+
+    function playBeep() {
+      if (!soundEnabled || !audioCtx) return;
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(920, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.12);
+    }
+
+    function updateSystem() {
+      const dist = parseInt(document.getElementById("distSlider").value, 10);
+      const footPos = parseInt(document.getElementById("footSlider").value, 10);
+      const loadVal = parseInt(document.getElementById("loadSlider").value, 10);
+
+      // 1. Move Front Obstacle Car (x=257 when dist=0, x=372 when dist=115)
+      const carX = 257 + dist;
+      document.getElementById("obstacleCar").setAttribute("transform", `translate(${carX}, 106)`);
+
+      const redZone = dist <= 38;
+      const yellowZone = dist > 38 && dist <= 85;
+      const distBadge = document.getElementById("distBadge");
+      if (redZone) {
+        distBadge.textContent = `RED ZONE (${dist} cm)`;
+        distBadge.className = "badge crit";
+      } else if (yellowZone) {
+        distBadge.textContent = `Yellow Zone (${dist} cm)`;
+        distBadge.className = "badge warn";
+      } else {
+        distBadge.textContent = `Clear (${dist} cm)`;
+        distBadge.className = "badge";
+      }
+
+      // 2. Move Conductor toward Footboard (x=135 at 0, x=182 on steps at 100)
+      const condX = 135 + Math.round(footPos * 0.47);
+      const onFootboard = footPos >= 65;
+      const condY = onFootboard ? 84 : 92;
+      document.getElementById("conductorGroup").setAttribute("transform", `translate(${condX}, ${condY})`);
+
+      const footBadge = document.getElementById("footBadge");
+      const footDot = document.getElementById("footSensorDot");
+      if (onFootboard) {
+        footBadge.textContent = "ON FOOTBOARD!";
+        footBadge.className = "badge crit";
+        footDot.setAttribute("fill", "#ef4444");
+      } else {
+        footBadge.textContent = "Away from Steps";
+        footBadge.className = "badge";
+        footDot.setAttribute("fill", "#38bdf8");
+      }
+
+      // 3. Overload Limit Switch (overloaded when loadVal > 40)
+      const overloaded = loadVal > 40;
+      const loadBadge = document.getElementById("loadBadge");
+      const busDrop = overloaded ? 5 : Math.round((loadVal - 10) * 0.08);
+      document.getElementById("busGroup").setAttribute("transform", `translate(0, ${busDrop})`);
+
+      // Press limit switch lever down when overloaded
+      const leverY2 = overloaded ? 130 : 124;
+      document.getElementById("limitLever").setAttribute("y2", leverY2);
+
+      // Draw passenger heads in windows based on loadVal
+      const pGroup = document.getElementById("passengersGroup");
+      const headCount = Math.min(8, Math.floor(loadVal / 7));
+      const windowXs = [45, 55, 79, 89, 113, 123, 147, 157];
+      let headsHtml = "";
+      for (let i = 0; i < headCount; i++) {
+        headsHtml += `<circle cx="${windowXs[i]}" cy="69" r="4.5" fill="#1e293b" />`;
+      }
+      pGroup.innerHTML = headsHtml;
+
+      if (overloaded) {
+        loadBadge.textContent = `OVERLOAD (${loadVal} Students!)`;
+        loadBadge.className = "badge crit";
+      } else {
+        loadBadge.textContent = `Normal (${loadVal} Students)`;
+        loadBadge.className = "badge";
+      }
+
+      // Combined Diode OR-Gate Danger State
+      const danger = redZone || onFootboard || overloaded;
+
+      document.getElementById("yellowInd").classList.toggle("yellow-on", yellowZone && !danger);
+      document.getElementById("redInd").classList.toggle("red-on", danger);
+      document.getElementById("buzzerInd").classList.toggle("buzzer-on", danger);
+      document.getElementById("brakeInd").classList.toggle("brake-on", danger);
+
+      // Control Wheel Rotation & Road Animation
+      const rearWheel = document.getElementById("rearWheel");
+      const frontWheel = document.getElementById("frontWheel");
+      const roadDash = document.getElementById("roadDash");
+      const banner = document.getElementById("statusBanner");
+
+      if (danger) {
+        rearWheel.classList.add("stopped");
+        frontWheel.classList.add("stopped");
+        roadDash.classList.add("stopped");
+
+        let triggers = [];
+        if (redZone) triggers.push("Red Zone");
+        if (onFootboard) triggers.push("Footboard IR");
+        if (overloaded) triggers.push("Overload Switch");
+
+        banner.className = "status-banner danger";
+        banner.textContent = "🚨 AUTO BRAKE APPLIED: " + triggers.join(" + ");
+
+        if (soundEnabled && !beepTimer) {
+          playBeep();
+          beepTimer = setInterval(playBeep, 350);
+        } else if (!soundEnabled && beepTimer) {
+          clearInterval(beepTimer);
+          beepTimer = null;
+        }
+      } else {
+        rearWheel.classList.remove("stopped");
+        frontWheel.classList.remove("stopped");
+        roadDash.classList.remove("stopped");
+
+        if (beepTimer) {
+          clearInterval(beepTimer);
+          beepTimer = null;
+        }
+
+        if (yellowZone) {
+          banner.className = "status-banner yellow";
+          banner.textContent = "⚠️ YELLOW ZONE: Traffic Ahead – Wheels Moving";
+        } else {
+          banner.className = "status-banner";
+          banner.textContent = "✅ SAFE TO DRIVE – Wheels Moving (NC Relay)";
+        }
+      }
+    }
+
+    updateSystem();
+  </script>
+</body>
+</html>
